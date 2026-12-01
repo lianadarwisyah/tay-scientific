@@ -3,6 +3,7 @@ import { createMailer } from "@/lib/mailer";
 import { createClient } from "@supabase/supabase-js";
 import { company } from "@/lib/company";
 import { sendEnquiryReceived } from "@/lib/customerEmails";
+import { recordVisitAction } from "@/lib/visits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,6 +66,7 @@ export async function POST(req: Request) {
 
   if (saved || sent) {
     await sendEnquiryReceived({ name, email, subject, message }, to); // confirmation to the customer
+    await recordVisitAction(req, "enquiry_sent", null, "/enquiry"); // anonymous count only
     return NextResponse.json({ ok: true });
   }
   return fail(`Your enquiry could not be sent. Please email ${company.email} or call ${company.phone}.`, 502);

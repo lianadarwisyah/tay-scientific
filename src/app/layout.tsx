@@ -3,10 +3,11 @@ import { organizationSchema, websiteSchema } from "@/lib/seo";
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Public_Sans } from "next/font/google";
 import "./globals.css";
+import { Suspense } from "react";
 import { CartProvider } from "@/components/CartProvider";
 import Header from "@/components/Header";
 import AdminBar from "@/components/AdminBar";
-import Analytics from "@/components/Analytics";
+import VisitTracker from "@/components/VisitTracker";
 import Footer from "@/components/Footer";
 import { company } from "@/lib/company";
 
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main id="main">{children}</main>
           <Footer />
           <AdminBar />
-          <Analytics />
+          <Suspense fallback={null}><VisitTracker /></Suspense>
         </CartProvider>
       </body>
     </html>

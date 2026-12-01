@@ -3,6 +3,7 @@ import { createMailer } from "@/lib/mailer";
 import { createClient } from "@supabase/supabase-js";
 import { company } from "@/lib/company";
 import { sendQuotationReceived } from "@/lib/customerEmails";
+import { recordVisitAction } from "@/lib/visits";
 
 // Nodemailer needs the Node.js runtime (not Edge).
 export const runtime = "nodejs";
@@ -45,6 +46,7 @@ export async function POST(req: Request) {
   }
   if (!data) return NextResponse.json({ ok: true, skipped: true }); // already emailed, too old, or unknown
   const q = data as Quote;
+  await recordVisitAction(req, "quotation_sent", null, "/cart"); // anonymous count only (no name, no reference)
 
   // QUOTATION_EMAIL in the environment (comma-separated) overrides the list in company.ts
   const to = (process.env.QUOTATION_EMAIL || company.quotationEmails.join(",")).split(",").map((s) => s.trim()).filter(Boolean);

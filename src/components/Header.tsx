@@ -40,7 +40,7 @@ export default function Header() {
           <div className="flex items-center gap-5">
             <a href={`tel:${company.phone.replace(/[^+\d]/g, "")}`} className="hover:text-ink">{company.phone}</a>
             <a href={`mailto:${company.email}`} className="hidden hover:text-ink sm:inline">{company.email}</a>
-            <a href={whatsappLink("Hi Tay Scientific, I would like to enquire about ")} target="_blank" rel="noopener" className="hover:text-ink">WhatsApp <span className="hidden lg:inline">{company.whatsappDisplay}</span></a>
+            <a href={whatsappLink("Hi Tay Scientific, I would like to enquire about ")} target="_blank" rel="noopener" className="hover:text-ink" aria-label="Chat with us on WhatsApp">WhatsApp</a>
           </div>
           <div className="hidden items-center gap-5 md:flex">
             <Link href="/check-service" className="hover:text-ink">Check Service</Link>

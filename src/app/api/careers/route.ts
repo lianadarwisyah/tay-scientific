@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createMailer } from "@/lib/mailer";
 import { company } from "@/lib/company";
 import { sendApplicationReceived } from "@/lib/customerEmails";
+import { recordVisitAction } from "@/lib/visits";
 import { getOpenJobs } from "@/lib/getJobs";
 import { createClient } from "@/lib/supabase/server";
 import { todayMY } from "@/lib/types";
@@ -90,6 +91,7 @@ export async function POST(req: Request) {
   if (sent && appId && supabase) await supabase.rpc("mark_job_application_emailed", { app_id: appId });
   if (appId || sent) {
     await sendApplicationReceived({ name, email, position }, company.careersEmail); // confirmation to the applicant
+    await recordVisitAction(req, "application_sent", null, "/careers"); // anonymous count only
     return NextResponse.json({ ok: true });
   }
   return fail("Your application could not be sent. Please try again, or email your CV to " + company.careersEmail + ".", 502);

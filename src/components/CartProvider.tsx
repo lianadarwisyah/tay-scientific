@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { trackAction } from "@/lib/trackClient";
 
 export type CartItem = { productId: string; slug: string; name: string; sku: string; image: string | null; quantity: number };
 
@@ -34,12 +35,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const value: CartCtx = {
     items,
     count: items.reduce((n, i) => n + i.quantity, 0),
-    add: (item, qty = 1) =>
+    add: (item, qty = 1) => {
+      trackAction("add_to_cart", item.slug); // anonymous count for Admin -> Website visitors
       setItems((prev) => {
         const found = prev.find((i) => i.productId === item.productId);
         if (found) return prev.map((i) => (i.productId === item.productId ? { ...i, quantity: i.quantity + qty } : i));
         return [...prev, { ...item, quantity: qty }];
-      }),
+      });
+    },
     setQty: (id, qty) =>
       setItems((prev) => prev.map((i) => (i.productId === id ? { ...i, quantity: Math.max(1, qty || 1) } : i))),
     remove: (id) => setItems((prev) => prev.filter((i) => i.productId !== id)),

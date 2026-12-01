@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createMailer } from "@/lib/mailer";
 import { company } from "@/lib/company";
 import { sendServiceRequestReceived } from "@/lib/customerEmails";
+import { recordVisitAction } from "@/lib/visits";
 import { serviceTypes } from "@/lib/serviceTypes";
 import { createClient } from "@/lib/supabase/server";
 
@@ -80,6 +81,7 @@ export async function POST(req: Request) {
     await sendServiceRequestReceived({
       ref, pic, email, service: type === "Others" ? `Others: ${typeOther}` : type, description, brand, model, serial,
     }, to); // confirmation to the customer
+    await recordVisitAction(req, "service_request_sent", null, "/services"); // anonymous count only
   }
   if (ref) return NextResponse.json({ ok: true, ref }); // saved: staff will see it in Admin even if the email failed
   if (sent) return NextResponse.json({ ok: true, ref: null });
