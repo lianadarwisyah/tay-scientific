@@ -9,17 +9,18 @@ const dev = process.env.NODE_ENV !== "production";
 /**
  * Content Security Policy: the browser only loads scripts, styles and data from these places (images from any https site).
  * 'unsafe-inline' is needed by Next.js and Tailwind; 'unsafe-eval' only while developing (npm run dev).
- * If you add a new outside service (e.g. Google Analytics, a chat widget), add its address here.
+ * If you add a new outside service (e.g. a chat widget), add its address here. Google Analytics is already added.
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  // Google Analytics (visitor statistics) is allowed; it only runs after the visitor accepts cookies
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com`,
   "style-src 'self' 'unsafe-inline'",
   // Images may come from any https address (category photos from Unsplash, brand logos, Supabase uploads,
   // product photos linked from other sites). Images cannot run code, so this stays safe.
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${supabase} ${supabase.replace("https://", "wss://")}${dev ? " ws:" : ""}`,
+  `connect-src 'self' ${supabase} ${supabase.replace("https://", "wss://")}${dev ? " ws:" : ""} https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com`,
   "media-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

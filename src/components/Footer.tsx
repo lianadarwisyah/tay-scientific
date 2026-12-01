@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { company, whatsappLink } from "@/lib/company";
+import { CookieSettingsButton } from "@/components/Analytics";
 
 export default function Footer() {
   return (
@@ -42,6 +43,8 @@ export default function Footer() {
       </div>
       <div className="border-t border-white/10 py-5 text-center text-xs text-white/50">
         © {new Date().getFullYear()} {company.name}. All rights reserved.
+        <span className="mx-2">·</span>
+        <CookieSettingsButton className="underline decoration-white/30 hover:text-white hover:decoration-white" />
       </div>
     </footer>
   );

@@ -6,6 +6,7 @@ import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
 import Header from "@/components/Header";
 import AdminBar from "@/components/AdminBar";
+import Analytics from "@/components/Analytics";
 import Footer from "@/components/Footer";
 import { company } from "@/lib/company";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main id="main">{children}</main>
           <Footer />
           <AdminBar />
+          <Analytics />
         </CartProvider>
       </body>
     </html>
