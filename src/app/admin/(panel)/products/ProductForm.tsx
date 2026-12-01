@@ -11,6 +11,8 @@ export type ProductInput = {
   id?: string; sku: string; name: string; slug: string; description: string | null;
   specs: Record<string, string> | [string, string][] | null; features: string[] | null;
   brand_id: string | null; category_id: string | null; image_url: string | null; is_active: boolean; is_featured: boolean;
+  /** Product options (same product in other sizes / models); only present once SQL file 11 has been run */
+  variant_group?: string | null; variant_label?: string | null; variant_sort?: number | null;
 };
 
 const MAX_MB = 5;
@@ -21,7 +23,7 @@ function toRows(specs: ProductInput["specs"]): [string, string][] {
   return Array.isArray(specs) ? specs.map(([k, v]) => [String(k), String(v)]) : Object.entries(specs).map(([k, v]) => [k, String(v)]);
 }
 
-export default function ProductForm({ brands, categories, initial }: { brands: Option[]; categories: Option[]; initial?: ProductInput }) {
+export default function ProductForm({ brands, categories, initial, groups = [] }: { brands: Option[]; categories: Option[]; initial?: ProductInput; groups?: string[] }) {
   const router = useRouter();
   const editing = !!initial?.id;
   const [name, setName] = useState(initial?.name ?? "");
@@ -38,6 +40,9 @@ export default function ProductForm({ brands, categories, initial }: { brands: O
   });
   const [isActive, setIsActive] = useState(initial?.is_active ?? true);
   const [isFeatured, setIsFeatured] = useState(initial?.is_featured ?? false);
+  const [variantGroup, setVariantGroup] = useState(initial?.variant_group ?? "");
+  const [variantLabel, setVariantLabel] = useState(initial?.variant_label ?? "");
+  const [variantSort, setVariantSort] = useState(initial?.variant_sort != null ? String(initial.variant_sort) : "");
   const [imageUrl, setImageUrl] = useState(initial?.image_url ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -107,7 +112,14 @@ export default function ProductForm({ brands, categories, initial }: { brands: O
       features: features.split(/\r?\n/).map((f) => f.replace(/^[-•*]\s*/, "").trim()).filter(Boolean),
       brand_id: brandId || null, category_id: categoryId || null,
       image_url: finalImage, is_active: isActive, is_featured: isFeatured,
+      // Options: only sent when the columns exist (edit form loaded them) or staff filled them in
+      ...((initial && "variant_group" in initial) || variantGroup.trim() ? {
+        variant_group: variantGroup.trim() || null,
+        variant_label: variantGroup.trim() ? variantLabel.trim() || null : null,
+        variant_sort: variantGroup.trim() && variantSort.trim() && !isNaN(Number(variantSort)) ? Math.round(Number(variantSort)) : null,
+      } : {}),
     };
+    if (row.variant_group && !row.variant_label) { setBusy(false); return setError("Give this option a short name (e.g. 1000), or clear “Option group”."); }
     const res = editing
       ? await supabase.from("products").update(row).eq("id", initial!.id!)
       : await supabase.from("products").insert(row);
@@ -151,6 +163,25 @@ export default function ProductForm({ brands, categories, initial }: { brands: O
               <option value="">No category</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select></div>
         </div>
+        <fieldset className="rounded-lg border border-line bg-white p-4">
+          <legend className="px-1 text-sm font-semibold">Options (same product in other sizes / models)</legend>
+          <p className="text-xs text-slate">
+            Products with the same <strong>option group</strong> (and brand) show as one product, and customers choose the option on its page,
+            e.g. group “PEAK Scientific Intura H2 Hydrogen Generator for GC &amp; GC-MS”, options 100 / 250 / 500 / 1000 / 1500.
+            Leave empty for a normal product.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_6rem]">
+            <div><label className="label" htmlFor="p-vg">Option group</label>
+              <input id="p-vg" list="p-vg-list" value={variantGroup} onChange={(e) => setVariantGroup(e.target.value)} maxLength={200} className="field" placeholder="Shared name of the product" />
+              <datalist id="p-vg-list">{groups.map((g) => <option key={g} value={g} />)}</datalist></div>
+            <div><label className="label" htmlFor="p-vl">Option name</label>
+              <input id="p-vl" value={variantLabel} onChange={(e) => setVariantLabel(e.target.value)} maxLength={80} className="field" placeholder="e.g. 1000" disabled={!variantGroup.trim()} /></div>
+            <div><label className="label" htmlFor="p-vs">Order</label>
+              <input id="p-vs" inputMode="numeric" value={variantSort} onChange={(e) => setVariantSort(e.target.value)} className="field" placeholder="1" disabled={!variantGroup.trim()} /></div>
+          </div>
+          <p className="mt-2 text-xs text-slate">Order: 1 is shown first and is the one shown in product lists.</p>
+        </fieldset>
+
         <div><label className="label" htmlFor="p-desc">Description</label>
           <textarea id="p-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={4000} className="field" placeholder="What the product is and what it is used for." /></div>
         <div><label className="label" htmlFor="p-feat">Key features (one per line)</label>

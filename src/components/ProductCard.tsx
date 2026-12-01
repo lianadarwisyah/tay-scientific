@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Product } from "@/lib/types";
 import AddToCartButton from "./AddToCartButton";
+import { optionSummary, type ProductOption } from "@/lib/productOptions";
 
 export function ProductImage({ src, alt }: { src: string | null; alt: string }) {
   if (src) {
@@ -16,7 +17,30 @@ export function ProductImage({ src, alt }: { src: string | null; alt: string }) 
   );
 }
 
-export default function ProductCard({ product }: { product: Product }) {
+/** One product card. If the product has options (sizes / models), the card shows the group name and "Choose option". */
+export default function ProductCard({ product, options = [] }: { product: Product; options?: ProductOption[] }) {
+  if (options.length > 1) {
+    const title = product.variant_group || product.name;
+    return (
+      <article className="flex flex-col overflow-hidden rounded-lg border border-line bg-white">
+        <Link href={`/products/${product.slug}`} className="block aspect-[4/3] bg-mist">
+          <ProductImage src={product.image_url} alt={title} />
+        </Link>
+        <div className="flex flex-1 flex-col p-4">
+          {product.brand && <p className="text-xs font-medium text-brand">{product.brand.name}</p>}
+          <h3 className="mt-1 text-base font-semibold leading-snug">
+            <Link href={`/products/${product.slug}`} className="hover:text-brand">{title}</Link>
+          </h3>
+          <p className="mt-1 text-xs text-slate">
+            <span className="font-semibold text-ink">{options.length} options:</span> {optionSummary(options)}
+          </p>
+          <div className="mt-4 pt-1 md:mt-auto">
+            <Link href={`/products/${product.slug}`} className="btn-line">Choose option</Link>
+          </div>
+        </div>
+      </article>
+    );
+  }
   return (
     <article className="flex flex-col overflow-hidden rounded-lg border border-line bg-white">
       <Link href={`/products/${product.slug}`} className="block aspect-[4/3] bg-mist">

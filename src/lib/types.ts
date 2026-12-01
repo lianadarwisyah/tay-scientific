@@ -11,6 +11,10 @@ export type Product = {
   image_url: string | null;
   brand?: { name: string; slug: string } | null;
   category?: { name: string; slug: string } | null;
+  /** Product options (same product, different size / model): see src/lib/productOptions.ts */
+  brand_id?: string | null;
+  variant_group?: string | null;
+  variant_label?: string | null;
 };
 export type Category = { id: string; name: string; slug: string };
 export type Brand = { id: string; name: string; slug: string; logo_url: string | null };

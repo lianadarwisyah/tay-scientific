@@ -16,10 +16,10 @@ function Card({ p, copy }: { p: Product; copy: boolean }) {
       >
         <span className="flex h-[150px] items-center justify-center overflow-hidden rounded bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.image_url ?? ""} alt={copy ? "" : p.name} loading="lazy" className="max-h-full max-w-full object-contain" />
+          <img src={p.image_url ?? ""} alt={copy ? "" : p.variant_group || p.name} loading="lazy" className="max-h-full max-w-full object-contain" />
         </span>
         <span className="mt-2 line-clamp-2 min-h-[2.5rem] text-center text-sm font-medium leading-snug text-ink/85 group-hover:text-brand">
-          {p.name}
+          {p.variant_group || p.name}
         </span>
       </Link>
     </li>

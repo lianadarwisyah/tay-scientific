@@ -8,6 +8,7 @@ import Pagination from "@/components/Pagination";
 import BrandLogo from "@/components/BrandLogo";
 import AddToCartButton from "@/components/AddToCartButton";
 import type { Product } from "@/lib/types";
+import { missingColumn, optionSummary, optionsFor, optionsOf } from "@/lib/productOptions";
 
 export const revalidate = 60; // cached for speed; Admin saves refresh it straight away
 
@@ -55,16 +56,19 @@ export default async function BrandPage({ params, searchParams }: { params: Prom
   const catChips = (cats ?? []).filter((c) => catIds.has(c.id));
   const activeCat = catChips.find((c) => c.slug === sp.category);
 
-  let query = supabase
-    .from("products")
-    .select("id,sku,name,slug,image_url,brand:brands(name,slug),category:categories(name,slug)", { count: "exact" })
-    .eq("is_active", true)
-    .eq("brand_id", brand.id)
-    .order("name")
-    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  if (activeCat) query = query.eq("category_id", activeCat.id);
-  const res = await query;
+  // One row per product; products with options (sizes / models) show once, with "Choose option"
+  const list = (cols: string, mainOnly: boolean) => {
+    let qb = supabase.from("products").select(cols, { count: "exact" })
+      .eq("is_active", true).eq("brand_id", brand.id).order("name").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+    if (mainOnly) qb = qb.eq("variant_main", true);
+    if (activeCat) qb = qb.eq("category_id", activeCat.id);
+    return qb;
+  };
+  const base = "id,sku,name,slug,image_url,brand:brands(name,slug),category:categories(name,slug)";
+  let res = await list(base + ",brand_id,variant_group,variant_label", true);
+  if (missingColumn(res.error)) res = await list(base, false); // option columns not added yet
   const products = (res.data as unknown as Product[]) ?? [];
+  const options = await optionsFor(supabase, products);
   const total = res.count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -133,21 +137,25 @@ export default async function BrandPage({ params, searchParams }: { params: Prom
           </div>
         ) : (
           <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-white">
-            {products.map((p) => (
+            {products.map((p) => {
+              const opts = optionsOf(options, p);
+              return (
               <li key={p.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
                 {p.image_url && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.image_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-md border border-line bg-white object-contain p-1" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <Link href={`/products/${p.slug}`} className="font-semibold hover:underline">{p.name}</Link>
+                  <Link href={`/products/${p.slug}`} className="font-semibold hover:underline">{opts.length ? p.variant_group : p.name}</Link>
                   <p className="mt-0.5 text-xs text-slate">
-                    SKU {p.sku}{p.category && <> · <Link href={hrefFor(1, p.category.slug)} className="hover:underline">{p.category.name}</Link></>}
+                    {opts.length ? <><span className="font-semibold text-ink">{opts.length} options:</span> {optionSummary(opts)}</> : <>SKU {p.sku}</>}
+                    {p.category && <> · <Link href={hrefFor(1, p.category.slug)} className="hover:underline">{p.category.name}</Link></>}
                   </p>
                 </div>
-                <AddToCartButton product={p} />
+                {opts.length ? <Link href={`/products/${p.slug}`} className="btn-line">Choose option</Link> : <AddToCartButton product={p} />}
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
 

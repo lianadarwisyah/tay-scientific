@@ -8,6 +8,8 @@ import AddToCartButton from "@/components/AddToCartButton";
 import { whatsappLink } from "@/lib/company";
 import type { Product } from "@/lib/types";
 import JsonLd from "@/components/JsonLd";
+import ProductOptions from "@/components/ProductOptions";
+import { optionsFor, optionsOf } from "@/lib/productOptions";
 import { absoluteUrl, breadcrumbSchema, snippet } from "@/lib/seo";
 
 export const revalidate = 60; // cached for speed; Admin saves refresh it straight away
@@ -59,6 +61,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     ...(p.category ? [{ name: p.category.name, path: `/products?category=${p.category.slug}` }] : []),
     { name: p.name, path: `/products/${p.slug}` },
   ]);
+  // Other sizes / models of this product (see src/lib/productOptions.ts)
+  const supabase = createClient();
+  const options = supabase && p.variant_group ? optionsOf(await optionsFor(supabase, [p]), p) : [];
   const specs: [string, string][] = Array.isArray(p.specs) ? p.specs : Object.entries(p.specs ?? {});
   const features = Array.isArray(p.features) ? p.features : [];
 
@@ -79,6 +84,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{p.name}</h1>
           <p className="mt-2 text-sm text-slate">SKU {p.sku}</p>
           {p.description && <p className="mt-6 max-w-prose text-lg leading-relaxed">{p.description}</p>}
+
+          <ProductOptions options={options} current={p.slug} />
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <AddToCartButton product={p} withQty />

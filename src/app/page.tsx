@@ -23,7 +23,7 @@ export default async function Home() {
     const today = todayMY();
     const [f, s, pr, br, anyPromo] = await Promise.all([
       // "Our Products" row: featured products first, then others that have a photo
-      supabase.from("products").select("id,sku,name,slug,image_url,brand:brands(name,slug)").eq("is_active", true)
+      supabase.from("products").select("*,brand:brands(name,slug)").eq("is_active", true)
         .not("image_url", "is", null).order("is_featured", { ascending: false }).order("created_at", { ascending: false }).limit(80),
       supabase.from("services").select("id,title,description").eq("is_active", true).order("sort_order"),
       // Promotions running today (set in Admin → Promotions)
@@ -36,11 +36,13 @@ export default async function Home() {
     ]);
     usePromotionsOnly = !anyPromo.error && (anyPromo.count ?? 0) > 0;
     partnerBrands = (br.data as PartnerBrand[]) ?? [];
-    // One card per photo (several models share a catalogue photo), up to 12 cards
+    // One card per photo and per product group (several models share a photo / are options of one product), up to 12 cards
     const seen = new Set<string>();
     featured = ((f.data as unknown as Product[]) ?? []).filter((p) => {
-      if (!p.image_url || seen.has(p.image_url)) return false;
+      const group = p.variant_group ? `g|${p.brand_id}|${p.variant_group}` : "";
+      if (!p.image_url || seen.has(p.image_url) || (group && seen.has(group))) return false;
       seen.add(p.image_url);
+      if (group) seen.add(group);
       return true;
     }).slice(0, 12);
     services = s.data ?? [];

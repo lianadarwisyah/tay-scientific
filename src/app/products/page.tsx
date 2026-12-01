@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { createPublicClient as createClient } from "@/lib/supabase/public";
 import { activeCounts } from "@/lib/catalog";
 import ProductCard from "@/components/ProductCard";
+import { missingColumn, onePerGroup, optionsFor, optionsOf, type ProductOption } from "@/lib/productOptions";
 import PageHeader from "@/components/PageHeader";
 import CategoryImage from "@/components/CategoryImage";
 import Chip from "@/components/Chip";
@@ -111,8 +112,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
   // ---------- Step 2: products in the chosen category / brand / search ----------
   let products: Product[] = [], total = 0, brandIdsInCat: string[] = [];
+  let options = new Map<string, ProductOption[]>();
   if (supabase) {
-    const select = "id,sku,name,slug,image_url,brand:brands(name,slug),category:categories(name,slug)";
+    // brand_id / variant_* = product options (one card per group of sizes / models)
+    const select = "id,sku,name,slug,image_url,brand_id,variant_group,variant_label,brand:brands(name,slug),category:categories(name,slug)";
+    const plainSelect = "id,sku,name,slug,image_url,brand:brands(name,slug),category:categories(name,slug)";
     const base = (cols: string, opts?: { count: "exact" }) => {
       let qb = supabase.from("products").select(cols, opts).eq("is_active", true);
       if (activeCat) qb = qb.eq("category_id", activeCat.id);
@@ -127,23 +131,30 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
     if (q) {
       // Search: read the matching category/brand list, then match forgivingly ("uv vis" finds "UV-VIS"), best first
-      const [all, inCat] = await Promise.all([
+      const [all0, inCat] = await Promise.all([
         fetchAllRows((from, to) => base(select).order("id").range(from, to)) as Promise<unknown[]>,
         inCatReq,
       ]);
-      const found = searchProducts(all as Product[], q);
+      // Option columns not added yet (SQL file 11 not run): read without them
+      const all = all0.length ? all0 : await (fetchAllRows((from, to) => base(plainSelect).order("id").range(from, to)) as Promise<unknown[]>);
+      const found = onePerGroup(searchProducts(all as Product[], q));
       total = found.length;
       products = found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
       brandIdsInCat = [...new Set((inCat.data ?? []).map((r) => r.brand_id).filter((x): x is string => !!x))];
     } else {
-      const [res, inCat] = await Promise.all([
-        base(select, { count: "exact" }).order("name").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
+      const [res0, inCat] = await Promise.all([
+        // Only the first option of each group is listed (variant_main); the others are chosen on the product page
+        base(select, { count: "exact" }).eq("variant_main", true).order("name").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
         inCatReq,
       ]);
+      const res = missingColumn(res0.error)
+        ? await base(plainSelect, { count: "exact" }).order("name").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+        : res0;
       products = (res.data as unknown as Product[]) ?? [];
       total = res.count ?? 0;
       brandIdsInCat = [...new Set((inCat.data ?? []).map((r) => r.brand_id).filter((x): x is string => !!x))];
     }
+    options = await optionsFor(supabase, products);
   }
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -194,7 +205,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           </div>
         ) : (
           <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {products.map((p) => <ProductCard key={p.id} product={p} />)}
+            {products.map((p) => <ProductCard key={p.id} product={p} options={optionsOf(options, p)} />)}
           </div>
         )}
 

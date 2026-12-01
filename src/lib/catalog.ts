@@ -11,10 +11,12 @@ export async function activeCounts(
   supabase: Client,
   ids: { categories?: string[]; brands?: string[] },
 ): Promise<{ byCategory: Map<string, number>; byBrand: Map<string, number> }> {
+  // Products with options (sizes / models) count once: only the one shown in lists (variant_main)
   const count = async (column: "category_id" | "brand_id", id: string) => {
-    const { count } = await supabase.from("products").select("id", { count: "exact", head: true })
-      .eq("is_active", true).eq(column, id);
-    return [id, count ?? 0] as const;
+    const q = () => supabase.from("products").select("id", { count: "exact", head: true }).eq("is_active", true).eq(column, id);
+    let res = await q().eq("variant_main", true);
+    if (res.error) res = await q(); // option columns not added yet
+    return [id, res.count ?? 0] as const;
   };
   const [cats, brands] = await Promise.all([
     Promise.all((ids.categories ?? []).map((id) => count("category_id", id))),
