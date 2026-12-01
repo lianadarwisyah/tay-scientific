@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import AdminBreadcrumb from "./AdminBreadcrumb";
+import { getAdminAccess } from "@/lib/adminAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +11,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   if (!supabase) redirect("/admin/login");
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
-  const { data: isAdmin } = await supabase.rpc("is_admin");
-  if (!isAdmin) {
+  const access = await getAdminAccess();
+  if (!access) {
     return (
       <div className="container-x py-24 text-center">
         <h1 className="text-2xl font-bold">No admin access</h1>

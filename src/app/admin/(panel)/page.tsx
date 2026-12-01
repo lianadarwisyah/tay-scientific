@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ADMIN_AREAS } from "./adminGroups";
+import { getAdminAccess } from "@/lib/adminAccess";
 import { getAdminCounts } from "./counts";
 import SignOutButton from "./SignOutButton";
 import StorageUsage from "./StorageUsage";
+import LockedAreaBox from "./LockedAreaBox";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +18,9 @@ const HIGHLIGHTS: Record<string, { key: string; label: string }[]> = {
 
 export default async function Dashboard() {
   const supabase = (await createClient())!;
-  const [{ data: { user } }, counts] = await Promise.all([supabase.auth.getUser(), getAdminCounts()]);
+  const [{ data: { user } }, counts, access] = await Promise.all([supabase.auth.getUser(), getAdminCounts(), getAdminAccess()]);
+  // Every admin sees all three boxes; areas they may not open show a "No access" popup when clicked
+  // (set per person in Supabase -> admin_users)
 
   return (
     <>
@@ -33,7 +37,9 @@ export default async function Dashboard() {
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {ADMIN_AREAS.map((a) => (
+        {ADMIN_AREAS.map((a) => !access?.[a.slug] ? (
+          <LockedAreaBox key={a.slug} title={a.title} sections={a.tiles.map((t) => t.label).join(" · ")} />
+        ) : (
           <Link key={a.slug} href={`/admin/${a.slug}`}
             className="group rounded-xl border border-line bg-white p-6 transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md">
             <h2 className="text-2xl font-bold group-hover:text-brand">{a.title}</h2>

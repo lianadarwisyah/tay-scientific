@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { createClient } from "@/lib/supabase/server";
+import { canOpen } from "@/lib/adminAccess";
 import { CAL_EXCEL_FILL, calState, normaliseCal, type Calibration } from "@/lib/calibrations";
 import { applyCalFilters, calPeriodLabel, readCalFilters } from "@/lib/calibrationFilter";
 import { MONTHS } from "@/lib/serviceJobsFilter";
@@ -11,8 +12,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const supabase = await createClient();
   if (!supabase) return new Response("Not set up", { status: 500 });
-  const { data: isAdmin } = await supabase.rpc("is_admin");
-  if (!isAdmin) return new Response("Admins only", { status: 403 });
+  if (!(await canOpen(["services"]))) return new Response("No access to Services", { status: 403 });
 
   const f = readCalFilters(Object.fromEntries(new URL(req.url).searchParams));
   const rows: Calibration[] = [];

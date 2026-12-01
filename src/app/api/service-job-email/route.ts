@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createMailer } from "@/lib/mailer";
 import { company } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
+import { canOpen } from "@/lib/adminAccess";
 import { longDate, normaliseJob, REPORT_LETTERHEAD } from "@/lib/serviceJobs";
 
 export const runtime = "nodejs";
@@ -41,8 +42,7 @@ export async function POST(req: Request) {
   const force = body.force === true;
   const supabase = await createClient();
   if (!supabase || !id) return NextResponse.json({ ok: false, error: "Bad request" }, { status: 400 });
-  const { data: isAdmin } = await supabase.rpc("is_admin");
-  if (!isAdmin) return NextResponse.json({ ok: false, error: "Admins only" }, { status: 403 });
+  if (!(await canOpen(["services"]))) return NextResponse.json({ ok: false, error: "No access to Services" }, { status: 403 });
 
   const { data, error } = await supabase.from("service_jobs").select("*").eq("id", id).maybeSingle();
   if (error || !data) return NextResponse.json({ ok: false, error: "Service record not found" }, { status: 404 });
