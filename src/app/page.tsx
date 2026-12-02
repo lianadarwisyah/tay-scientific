@@ -4,6 +4,7 @@ import { createPublicClient as createClient } from "@/lib/supabase/public";
 import { company } from "@/lib/company";
 import { jobs } from "@/lib/jobs";
 import OurProducts from "@/components/OurProducts";
+import { pickShowcase } from "@/lib/showcase";
 import PartnersMarquee, { type PartnerBrand } from "@/components/PartnersMarquee";
 import HeroBanner from "@/components/HeroBanner";
 import { defaultAds } from "@/lib/defaultAds";
@@ -22,9 +23,9 @@ export default async function Home() {
   if (supabase) {
     const today = todayMY();
     const [f, s, pr, br, anyPromo] = await Promise.all([
-      // "Our Products" row: featured products first, then others that have a photo
-      supabase.from("products").select("*,brand:brands(name,slug)").eq("is_active", true)
-        .not("image_url", "is", null).order("is_featured", { ascending: false }).order("created_at", { ascending: false }).limit(80),
+      // "Our Products" row: every product with a photo (small columns only); the mix is chosen below
+      supabase.from("products").select("id,sku,name,slug,image_url,is_featured,brand_id,variant_group,brand:brands(name,slug)").eq("is_active", true)
+        .not("image_url", "is", null).order("created_at", { ascending: false }).limit(1000),
       supabase.from("services").select("id,title,description").eq("is_active", true).order("sort_order"),
       // Promotions running today (set in Admin → Promotions)
       supabase.from("promotions").select("*").eq("is_active", true).lte("starts_on", today)
@@ -36,15 +37,14 @@ export default async function Home() {
     ]);
     usePromotionsOnly = !anyPromo.error && (anyPromo.count ?? 0) > 0;
     partnerBrands = (br.data as PartnerBrand[]) ?? [];
-    // One card per photo and per product group (several models share a photo / are options of one product), up to 12 cards
-    const seen = new Set<string>();
-    featured = ((f.data as unknown as Product[]) ?? []).filter((p) => {
-      const group = p.variant_group ? `g|${p.brand_id}|${p.variant_group}` : "";
-      if (!p.image_url || seen.has(p.image_url) || (group && seen.has(group))) return false;
-      seen.add(p.image_url);
-      if (group) seen.add(group);
-      return true;
-    }).slice(0, 12);
+    // Featured first, then one product per brand in turn (PEAK, STIER, Precisa…): see src/lib/showcase.ts
+    let rows = (f.data as unknown as Product[]) ?? [];
+    if (f.error) { // option columns not added yet (SQL file 11): read without them
+      const { data } = await supabase.from("products").select("id,sku,name,slug,image_url,is_featured,brand:brands(name,slug)")
+        .eq("is_active", true).not("image_url", "is", null).order("created_at", { ascending: false }).limit(1000);
+      rows = (data as unknown as Product[]) ?? [];
+    }
+    featured = pickShowcase(rows, 16);
     services = s.data ?? [];
     // Live banners, in the order set in Admin → Promotions
     promos = (pr.data as Promotion[]) ?? [];

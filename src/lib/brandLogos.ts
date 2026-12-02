@@ -6,6 +6,8 @@ import downloaded from "./brandLogos.generated.json";
  * → /public/brands/<slug>.png. If none loads, the brand name is shown as text.
  */
 const REMOTE: Record<string, string> = {
+  // BWB Technologies logo (linked; save a copy as public/brands/bwb.png to keep it on our own site)
+  bwb: "https://ee-files.s3.eu-west-1.amazonaws.com/files/45236/images/45236_0_202312132148470480036_400.png",
   "sigma-aldrich": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Sigma-Aldrich_logo.jpg",
 };
 
@@ -28,6 +30,7 @@ export const EXTRA_PARTNERS: { name: string; slug: string; website: string }[] =
  * Add a line here when you add a new brand logo.
  */
 export const CATALOGUE_BRANDS: { name: string; slug: string; website: string | null }[] = [
+  { name: "BWB", slug: "bwb", website: "https://www.bwbtech.com/" },
   { name: "DLAB", slug: "dlab", website: "https://www.dlabsci.com/" },
   { name: "Drawell", slug: "drawell", website: "https://www.drawellanalytical.com/" },
   { name: "Eutech Instruments", slug: "eutech-instruments", website: "https://www.eutechinst.com/" },

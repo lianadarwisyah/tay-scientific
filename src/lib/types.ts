@@ -15,6 +15,7 @@ export type Product = {
   brand_id?: string | null;
   variant_group?: string | null;
   variant_label?: string | null;
+  is_featured?: boolean;
 };
 export type Category = { id: string; name: string; slug: string };
 export type Brand = { id: string; name: string; slug: string; logo_url: string | null };
