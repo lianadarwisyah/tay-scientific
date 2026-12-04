@@ -31,10 +31,14 @@
 @media print {
   .no-print { display: none !important; }
   body { background: #fff; }
-  /* Service reports print on A4 */
-  @page { size: A4; margin: 12mm; }
-  .report-sheet { max-width: none !important; width: 700px !important; margin: 0 auto !important; }
-  .report-sheet img { break-inside: avoid; }
+  /* Service reports: always A4 with the report's own margins (copied from the Word form SR V2.0), on every
+     computer and printer. Page margin 0 also stops the browser printing its date / web address ("Headers and footers"). */
+  @page { size: A4 portrait; margin: 0; }
+  html, body { width: 210mm; margin: 0 !important; }
+  .report-wrap { overflow: visible !important; }
+  .report-sheet { width: 210mm !important; margin: 0 !important; box-shadow: none !important; zoom: 1 !important; }
+  .report-print-only-group { display: table-footer-group !important; }
+  .report-form-version { position: fixed; right: 35.8pt; bottom: 35.4pt; padding: 0 !important; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -62,15 +66,18 @@
   .marquee-track > li[aria-hidden="true"] { display: none; }
 }
 
-/* Service report: print the yellow SECTION labels and red text even when "Background graphics" is off */
+/* Service report (src/components/service/ReportSheet.tsx): an exact copy of the Word form SR V2.0.
+   Font: always the bundled Tahoma (Wine Tahoma, same letter widths as Microsoft Tahoma), never a computer's own font,
+   so the layout is identical on every device. */
+@font-face { font-family: "Report Tahoma"; font-weight: 400; font-display: block; src: url("/fonts/report-tahoma.woff2") format("woff2"); }
+@font-face { font-family: "Report Tahoma"; font-weight: 700; font-display: block; src: url("/fonts/report-tahoma-bold.woff2") format("woff2"); }
+.report-wrap { overflow: hidden; }
+.report-sheet { width: 210mm; margin: 0 auto; padding: 0 35.8pt 0 36pt; box-sizing: border-box; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.report-sheet p { margin: 0; }
+.report-sheet img { break-inside: avoid; }
+.report-print-only-group { display: none; }
+.report-form-version { padding: 8pt 0 35.4pt; }
+/* Section E's box keeps its lines when it runs onto the next page */
+.report-box { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* Print the yellow SECTION labels and red text even when "Background graphics" is off */
 .report-sheet, .report-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-
-/* Service report: all lines solid black and the same thickness (thin 1px lines look grey in PDF viewers) */
-.report-sheet .border { border-width: 1.5px; }
-.report-sheet .border-x { border-left-width: 1.5px; border-right-width: 1.5px; }
-.report-sheet .border-y { border-top-width: 1.5px; border-bottom-width: 1.5px; }
-.report-sheet .border-t { border-top-width: 1.5px; }
-.report-sheet .border-b { border-bottom-width: 1.5px; }
-.report-sheet .border-r-0 { border-right-width: 0; }
-.report-sheet .border-l-0 { border-left-width: 0; }
-.report-sheet .border-black { border-color: #000; }

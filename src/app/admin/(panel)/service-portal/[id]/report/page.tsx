@@ -49,7 +49,7 @@ export default async function ServiceReport({ params, searchParams }: { params: 
           <PrintButton />
         </div>
       </div>
-      <p className="no-print mb-4 text-sm text-slate">Tip: in the print window choose <b>Save as PDF</b>, paper <b>A4</b>, and turn off &quot;Headers and footers&quot;.</p>
+      <p className="no-print mb-4 text-sm text-slate">Tip: in the print window choose <b>Save as PDF</b> (or a printer). The report sets its own A4 page, margins and layout.</p>
 
       <ReportSheet j={j} />
     </>
